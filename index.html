@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Merch Store</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+  /* =====================================================
+     THEME — edit these variables to restyle the whole page
+  ===================================================== */
+  :root {
+    --bg:        #0f0f0f;
+    --surface:   #1a1a1a;
+    --border:    #2a2a2a;
+    --accent:    #e8ff47;       /* ← change this for a different accent colour */
+    --accent-dk: #b8cc00;
+    --text:      #f0ede6;
+    --muted:     #888;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --radius:    10px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 2.5rem 2rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .brand { font-family: var(--font-head); font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; }
+  .brand span { color: var(--accent); }
+  .tagline { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+  /* ── Layout ── */
+  .page { display: flex; gap: 2rem; padding: 2rem; align-items: flex-start; }
+  .catalog { flex: 1; min-width: 0; }
+  .sidebar { width: 300px; flex-shrink: 0; position: sticky; top: 2rem; }
+
+  /* ── Section label ── */
+  .section-label {
+    font-family: var(--font-head);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  /* ── Product grid ── */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: border-color 0.2s, transform 0.15s;
+    cursor: default;
+  }
+  .card:hover { border-color: #444; transform: translateY(-2px); }
+  .card.active { border-color: var(--accent); }
+
+  .card-icon { font-size: 2rem; line-height: 1; }
+  .card-name { font-family: var(--font-head); font-size: 14px; font-weight: 600; }
+  .card-desc { font-size: 12px; color: var(--muted); flex: 1; }
+  .card-price { font-size: 13px; font-weight: 500; color: var(--accent); }
+
+  .qty-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .qty-btn {
+    width: 26px; height: 26px;
+    background: #252525;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.1s;
+    flex-shrink: 0;
+  }
+  .qty-btn:hover { background: #333; }
+  .qty-input {
+    width: 44px; height: 26px;
+    background: #111;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    text-align: center;
+    outline: none;
+  }
+  .qty-input:focus { border-color: var(--accent); }
+
+  /* ── Sidebar / Order summary ── */
+  .summary-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+  }
+  .summary-box h3 { font-family: var(--font-head); font-size: 15px; font-weight: 600; margin-bottom: 1rem; }
+
+  /* Customer info fields */
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+  .field input {
+    width: 100%;
+    background: #111;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    outline: none;
+  }
+  .field input:focus { border-color: var(--accent); }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 1rem 0; }
+
+  /* Line items */
+  .line-item { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+  .line-item span:first-child { color: var(--muted); }
+  .empty-msg { font-size: 13px; color: var(--muted); font-style: italic; }
+
+  .total-row { display: flex; justify-content: space-between; font-family: var(--font-head); font-size: 16px; font-weight: 600; }
+  .total-row span:last-child { color: var(--accent); }
+
+  /* Submit button */
+  .submit-btn {
+    width: 100%;
+    margin-top: 1rem;
+    padding: 11px;
+    background: var(--accent);
+    color: #0f0f0f;
+    border: none;
+    border-radius: var(--radius);
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background 0.15s, opacity 0.15s;
+  }
+  .submit-btn:hover:not(:disabled) { background: var(--accent-dk); }
+  .submit-btn:disabled { opacity: 0.35; cursor: default; }
+
+  /* Status message */
+  .status { margin-top: 10px; font-size: 13px; text-align: center; min-height: 18px; }
+  .status.ok  { color: #7ef09a; }
+  .status.err { color: #f07e7e; }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .page { flex-direction: column; }
+    .sidebar { width: 100%; position: static; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <!-- =====================================================
+         CUSTOMISE: Change your store name and tagline here
+    ===================================================== -->
+    <div class="brand">MERCH<span>.</span></div>
+    <div class="tagline">Official store — place your order below</div>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- ── Product Catalog ── -->
+  <div class="catalog">
+    <div class="section-label">Select items</div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <!-- ── Sidebar ── -->
+  <div class="sidebar">
+    <div class="summary-box">
+      <h3>Your order</h3>
+
+      <!-- Customer info -->
+      <div class="field">
+        <label>Your name *</label>
+        <input type="text" id="cust-name" placeholder="Jane Smith" />
+      </div>
+      <div class="field">
+        <label>Your email *</label>
+        <input type="email" id="cust-email" placeholder="jane@example.com" />
+      </div>
+      <div class="field">
+        <label>Notes (optional)</label>
+        <input type="text" id="cust-notes" placeholder="Any special requests?" />
+      </div>
+
+      <hr class="divider" />
+
+      <!-- Line items -->
+      <div id="line-items">
+        <p class="empty-msg">No items selected yet.</p>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="total-row"><span>Total</span><span id="total">$0.00</span></div>
+
+      <button class="submit-btn" id="submit-btn" disabled onclick="submitOrder()">
+        Submit order
+      </button>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =====================================================
+   PRODUCTS — Add, remove, or edit items here.
+
+   Each product needs:
+     id:    a unique number
+     icon:  an emoji (or swap for an <img> tag in renderGrid())
+     name:  product name shown on the card
+     desc:  short description
+     price: price as a number (e.g. 29.99)
+
+   To ADD a new product: copy one of the objects below,
+   paste it at the end of the array, change the id and details.
+
+   To REMOVE a product: delete its object from the array.
+===================================================== */
+const PRODUCTS = [
+  { id: 1, icon: "👕", name: "Classic Tee",    desc: "100% organic cotton, unisex",   price: 29.99 },
+  { id: 2, icon: "🧢", name: "Logo Cap",        desc: "Embroidered logo, adj. strap",  price: 24.99 },
+  { id: 3, icon: "🎒", name: "Canvas Tote",     desc: "Heavy-duty canvas, 15L",        price: 19.99 },
+  { id: 4, icon: "🧣", name: "Knit Beanie",     desc: "Merino wool blend, one size",   price: 22.99 },
+  { id: 5, icon: "🖊️", name: "Pen Set",         desc: "Set of 3 branded ballpoints",   price: 9.99  },
+  { id: 6, icon: "📓", name: "Notebook",        desc: "A5, 120 pages, dot-grid",       price: 14.99 },
+  /* ← Add more products here */
+];
+
+/* =====================================================
+   EMAILJS SETUP — Follow these steps to enable emails:
+
+   1. Go to https://www.emailjs.com and create a FREE account.
+   2. Add an Email Service (Gmail, Outlook, etc.) — note the SERVICE ID.
+   3. Create an Email Template — note the TEMPLATE ID.
+      In your template body, use these variables:
+        {{customer_name}}   — the customer's name
+        {{customer_email}}  — the customer's email
+        {{order_summary}}   — the full order list
+        {{total}}           — the order total
+        {{notes}}           — any notes from the customer
+   4. Copy your PUBLIC KEY from Account → API Keys.
+   5. Paste all three values below.
+   6. In NOTIFY_EMAILS, list every email address that should
+      receive an order notification (comma-separated strings).
+===================================================== */
+const EMAILJS_PUBLIC_KEY  = "YOUR_PUBLIC_KEY_HERE";
+const EMAILJS_SERVICE_ID  = "YOUR_SERVICE_ID_HERE";
+const EMAILJS_TEMPLATE_ID = "YOUR_TEMPLATE_ID_HERE";
+
+const NOTIFY_EMAILS = [
+  "manager@yourcompany.com",
+  "warehouse@yourcompany.com",
+  /* ← Add more recipients here */
+];
+
+/* ── Internal state ── */
+const quantities = {};
+
+/* ── Render product grid ── */
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = PRODUCTS.map(p => `
+    <div class="card" id="card-${p.id}">
+      <div class="card-icon">${p.icon}</div>
+      <div class="card-name">${p.name}</div>
+      <div class="card-desc">${p.desc}</div>
+      <div class="card-price">$${p.price.toFixed(2)}</div>
+      <div class="qty-row">
+        <button class="qty-btn" onclick="changeQty(${p.id}, -1)">−</button>
+        <input class="qty-input" type="number" min="0" value="0"
+               oninput="setQty(${p.id}, this.value)" id="inp-${p.id}" />
+        <button class="qty-btn" onclick="changeQty(${p.id}, 1)">+</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ── Quantity helpers ── */
+function setQty(id, val) {
+  const n = Math.max(0, parseInt(val) || 0);
+  quantities[id] = n;
+  document.getElementById('inp-' + id).value = n;
+  document.getElementById('card-' + id).classList.toggle('active', n > 0);
+  updateSummary();
+}
+
+function changeQty(id, delta) {
+  setQty(id, (quantities[id] || 0) + delta);
+}
+
+/* ── Summary ── */
+function updateSummary() {
+  const lineEl = document.getElementById('line-items');
+  const totalEl = document.getElementById('total');
+  const btn = document.getElementById('submit-btn');
+
+  let total = 0;
+  const rows = [];
+
+  PRODUCTS.forEach(p => {
+    const q = quantities[p.id] || 0;
+    if (q > 0) {
+      const sub = q * p.price;
+      total += sub;
+      rows.push(`<div class="line-item"><span>${p.name} × ${q}</span><span>$${sub.toFixed(2)}</span></div>`);
+    }
+  });
+
+  lineEl.innerHTML = rows.length
+    ? rows.join('')
+    : '<p class="empty-msg">No items selected yet.</p>';
+
+  totalEl.textContent = '$' + total.toFixed(2);
+  btn.disabled = (total === 0);
+}
+
+/* ── Submit order ── */
+async function submitOrder() {
+  const name  = document.getElementById('cust-name').value.trim();
+  const email = document.getElementById('cust-email').value.trim();
+  const notes = document.getElementById('cust-notes').value.trim();
+  const statusEl = document.getElementById('status');
+
+  if (!name || !email) {
+    statusEl.className = 'status err';
+    statusEl.textContent = 'Please fill in your name and email.';
+    return;
+  }
+
+  const lines = PRODUCTS
+    .filter(p => (quantities[p.id] || 0) > 0)
+    .map(p => `${p.name} × ${quantities[p.id]}  ($${(quantities[p.id] * p.price).toFixed(2)})`)
+    .join('\n');
+
+  const total = PRODUCTS.reduce((s, p) => s + (quantities[p.id] || 0) * p.price, 0);
+
+  const templateParams = {
+    customer_name:  name,
+    customer_email: email,
+    order_summary:  lines,
+    total:          '$' + total.toFixed(2),
+    notes:          notes || 'None',
+  };
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  statusEl.className = 'status';
+  statusEl.textContent = '';
+
+  try {
+    emailjs.init(EMAILJS_PUBLIC_KEY);
+
+    /* Send one email per recipient in NOTIFY_EMAILS */
+    await Promise.all(
+      NOTIFY_EMAILS.map(recipientEmail =>
+        emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+          ...templateParams,
+          to_email: recipientEmail,
+        })
+      )
+    );
+
+    /* Also send a confirmation to the customer */
+    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+      ...templateParams,
+      to_email: email,
+    });
+
+    statusEl.className = 'status ok';
+    statusEl.textContent = '✓ Order submitted! Check your inbox.';
+    btn.textContent = 'Order sent ✓';
+
+  } catch (err) {
+    console.error(err);
+    statusEl.className = 'status err';
+    statusEl.textContent = 'Something went wrong. Please try again.';
+    btn.disabled = false;
+    btn.textContent = 'Submit order';
+  }
+}
+
+/* ── Init ── */
+renderGrid();
+updateSummary();
+</script>
+</body>
+</html>
